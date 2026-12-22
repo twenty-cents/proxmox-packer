@@ -1,0 +1,4 @@
+# requirements.yml
+collections:
+  - name: devsec.hardening
+    version: ">=11.0.0,<12.0.0"
