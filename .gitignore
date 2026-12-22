@@ -1,3 +1,6 @@
+.idea/
+downloaded_iso_path/
+
 # Cache objects
 packer_cache/
 
@@ -11,6 +14,7 @@ crash.log
 # subject to change depending on the environment.
 #
 *.pkrvars.hcl
+!os/**/template-variables.pkrvars.hcl
 
 # For built boxes
 *.box

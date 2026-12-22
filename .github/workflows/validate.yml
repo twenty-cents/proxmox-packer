@@ -1,0 +1,66 @@
+name: Validate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  packer-validate:
+    name: Packer format & validate
+    runs-on: ubuntu-latest
+    env:
+      PKR_VAR_proxmox_api_url: "https://example.invalid:8006/api2/json"
+      PKR_VAR_proxmox_user: "ci@pam"
+      PKR_VAR_proxmox_pwd: "ci-placeholder-password"
+      PKR_VAR_ssh_ansible_username: "ansible"
+      PKR_VAR_ssh_ansible_password_hash: "ci-placeholder-hash"
+      PKR_VAR_ssh_admin_username: "admin"
+      PKR_VAR_ssh_admin_password_hash: "ci-placeholder-hash"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@v3
+        with:
+          version: "1.14.3"
+
+      - name: Check HCL formatting
+        run: packer fmt -check -recursive -diff .
+
+      - name: Initialize Packer plugins
+        run: packer init ./os/ubuntu/ubuntu-server.pkr.hcl
+
+      - name: Generate ephemeral SSH keypair
+        run: |
+          ssh-keygen -t ed25519 -N "" -f "$RUNNER_TEMP/ci_ed25519" -q
+
+      - name: Validate template (hardening enabled)
+        run: |
+          packer validate \
+            -var "node=pve1" \
+            -var "vm_id=10001" \
+            -var "vm_name=ubuntu-server-ci-hardened" \
+            -var "enable_hardening=true" \
+            -var "ssh_private_key_file=$RUNNER_TEMP/ci_ed25519" \
+            -var "ssh_public_key_file=$RUNNER_TEMP/ci_ed25519.pub" \
+            -var-file="./os/ubuntu/resolute/template-variables.pkrvars.hcl" \
+            ./os/ubuntu/ubuntu-server.pkr.hcl
+
+      - name: Validate template (hardening disabled)
+        run: |
+          packer validate \
+            -var "node=pve1" \
+            -var "vm_id=10001" \
+            -var "vm_name=ubuntu-server-ci" \
+            -var "enable_hardening=false" \
+            -var "ssh_private_key_file=$RUNNER_TEMP/ci_ed25519" \
+            -var "ssh_public_key_file=$RUNNER_TEMP/ci_ed25519.pub" \
+            -var-file="./os/ubuntu/resolute/template-variables.pkrvars.hcl" \
+            ./os/ubuntu/ubuntu-server.pkr.hcl

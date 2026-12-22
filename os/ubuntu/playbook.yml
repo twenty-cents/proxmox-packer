@@ -1,0 +1,17 @@
+# playbook.yml
+---
+- name: Image hardening - Ubuntu 26.04.01
+  hosts: all
+  become: true
+  vars:
+    # SSH rules customization
+    ssh_permit_root_login: "no"
+    ssh_password_authentication: "no"
+    ssh_max_auth_tries: 3
+    # Securing the kernel (sysctl)
+    sysctl_overwrite:
+      net.ipv4.conf.all.accept_redirects: 0
+      net.ipv4.conf.all.send_redirects: 0
+  roles:
+    - devsec.hardening.os_hardening
+    - devsec.hardening.ssh_hardening
